@@ -6,62 +6,10 @@ using SapAttachmentDownloader.Core.Models;
 
 namespace SapAttachmentDownloader.WinForms;
 
-public class MainForm : Form
+// Das Layout liegt in MainForm.Designer.cs und wird im Visual-Studio-Designer bearbeitet.
+// Diese Datei enthaelt nur die Logik.
+public partial class MainForm : Form
 {
-    // --- Eingabefelder ---
-    private readonly TextBox _txtHost = new() { Width = 320 };
-    private readonly TextBox _txtUsername = new() { Width = 200 };
-    private readonly TextBox _txtPassword = new() { Width = 160, UseSystemPasswordChar = true };
-    private readonly TextBox _txtCompanyCode = new() { Width = 60 };
-    private readonly TextBox _txtFiscalYear = new() { Width = 60 };
-    private readonly TextBox _txtOutputFolder = new() { Width = 160 };
-    private readonly Button _btnBrowseFolder = new() { Text = "..." , Width = 30 };
-
-    private readonly Button _btnLoadInvoices = new() { Text = "1) Rechnungen laden", Width = 260, Height = 60 };
-    private readonly Button _btnCheckAndDownload = new() { Text = "2) Anhänge prüfen && herunterladen", Width = 260, Height = 60 };
-
-    private readonly DataGridView _grid = new()
-    {
-        Dock = DockStyle.Fill,
-        AutoGenerateColumns = false,
-        ReadOnly = true,
-        AllowUserToAddRows = false,
-        AllowUserToDeleteRows = false,
-        SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-    };
-
-    private readonly ProgressBar _progress = new() { Dock = DockStyle.Bottom, Height = 18 };
-    private readonly TextBox _log = new()
-    {
-        Multiline = true,
-        ReadOnly = true,
-        ScrollBars = ScrollBars.Vertical,
-        Dock = DockStyle.Fill,
-        Font = new Font("Consolas", 10),
-    };
-
-    // --- Datei- und Ordnerbenennung ---
-    private readonly NamingComposer _fileNaming = new(
-        "Dateibenennung",
-        "Original-Dateiname aus SAP",
-        "Benutzerdefiniert",
-        FileNameBuilder.Catalog.Select(f => (f.Key, f.DisplayName)).ToList(),
-        " - ", "yyyyMMdd",
-        "Tipp: Über \"Text hinzufügen\" können Sie an beliebiger Stelle einen freien Text einfügen " +
-        "(z. B. \"Eingangsrechnung\") und mit ▲/▼ einsortieren. Ein Anhang-Feld wie \"Original-Dateiname\" " +
-        "einbeziehen, um mehrere Anhänge pro Rechnung unterscheidbar zu machen.");
-
-    private readonly NamingComposer _folderNaming = new(
-        "Zielordner",
-        "Alle Dateien in einem gemeinsamen Ordner",
-        "Rechnungs-Unterordner",
-        FolderNameBuilder.Catalog.Select(f => (f.Key, f.DisplayName)).ToList(),
-        "_", "yyyyMMdd",
-        "Tipp: Bei \"Alle Dateien in einem gemeinsamen Ordner\" entfaellt der Unterordner - " +
-        "alle heruntergeladenen Dateien landen direkt im Zielordner.");
-
-    private readonly Button _btnSaveNaming = new() { Text = "Einstellungen speichern", Width = 180 };
-
     private static readonly InvoiceDocument SampleInvoice = new()
     {
         SupplierInvoice = "5105600186",
@@ -89,115 +37,79 @@ public class MainForm : Form
 
     public MainForm()
     {
-        Text = "FUCHS – SAP Eingangsrechnungen: Anhang-Download";
-        Width = 1800;
-        Height = 900;
-        StartPosition = FormStartPosition.CenterScreen;
+        InitializeComponent();
+
+        fileNaming.Initialize(
+            "Dateibenennung",
+            "Original-Dateiname aus SAP",
+            "Benutzerdefiniert",
+            FileNameBuilder.Catalog.Select(f => (f.Key, f.DisplayName)).ToList(),
+            " - ", "yyyyMMdd",
+            "Tipp: Über \"Text hinzufügen\" können Sie an beliebiger Stelle einen freien Text einfügen " +
+            "(z. B. \"Eingangsrechnung\") und mit ▲/▼ einsortieren. Ein Anhang-Feld wie \"Original-Dateiname\" " +
+            "einbeziehen, um mehrere Anhänge pro Rechnung unterscheidbar zu machen.");
+
+        folderNaming.Initialize(
+            "Zielordner",
+            "Alle Dateien in einem gemeinsamen Ordner",
+            "Rechnungs-Unterordner",
+            FolderNameBuilder.Catalog.Select(f => (f.Key, f.DisplayName)).ToList(),
+            "_", "yyyyMMdd",
+            "Tipp: Bei \"Alle Dateien in einem gemeinsamen Ordner\" entfaellt der Unterordner - " +
+            "alle heruntergeladenen Dateien landen direkt im Zielordner.");
 
         // Default fuer die Ordnerbenennung reproduziert das bisherige, fest verdrahtete
         // Verhalten (Unterordner "Rechnungsnummer_Lieferant-Nr."), damit ohne appsettings.json
         // oder ohne "FolderNaming"-Sektion nichts anders funktioniert als zuvor.
         var folderDefaults = new FolderNamingOptions();
-        _folderNaming.Apply(folderDefaults.Mode == FolderNamingMode.Custom, folderDefaults.Segments, folderDefaults.Separator, folderDefaults.DateFormat);
+        folderNaming.Apply(folderDefaults.Mode == FolderNamingMode.Custom, folderDefaults.Segments, folderDefaults.Separator, folderDefaults.DateFormat);
 
-        _fileNaming.Changed += UpdateFilePreview;
-        _folderNaming.Changed += UpdateFolderPreview;
-        _txtOutputFolder.TextChanged += (_, _) => UpdateFolderPreview();
-        _btnSaveNaming.Click += (_, _) => SaveNamingSettingsToAppSettings();
+        fileNaming.Changed += UpdateFilePreview;
+        folderNaming.Changed += UpdateFolderPreview;
+        txtOutputFolder.TextChanged += (_, _) => UpdateFolderPreview();
+        btnSaveNaming.Click += (_, _) => SaveNamingSettingsToAppSettings();
 
-        BuildLayout();
+        // Nicht im Designer setzbar (wird dort beim Speichern entfernt).
+        grid.AutoGenerateColumns = false;
+        grid.DataSource = _invoices;
         LoadSettingsFromAppSettings();
         UpdateFilePreview();
         UpdateFolderPreview();
 
-        _btnBrowseFolder.Click += (_, _) => BrowseFolder();
-        _btnLoadInvoices.Click += async (_, _) => await LoadInvoicesAsync();
-        _btnCheckAndDownload.Click += async (_, _) => await CheckAndDownloadAsync();
-    }
-
-    private void BuildLayout()
-    {
-        var top = new TableLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            ColumnCount = 6,
-            Padding = new Padding(8),
-        };
-
-        top.Controls.Add(WrapLabelAndControl("Host:", _txtHost));
-        top.Controls.Add(WrapLabelAndControl("Benutzer:", _txtUsername));
-        top.Controls.Add(WrapLabelAndControl("Kennwort:", _txtPassword));
-        top.SetColumnSpan(top.Controls[^1], 1);
-        top.Controls.Add(WrapLabelAndControl("Buchungskreis:", _txtCompanyCode));
-        top.Controls.Add(WrapLabelAndControl("Geschäftsjahr:", _txtFiscalYear));
-
-        var folderRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-        folderRow.Controls.Add(new Label { Text = "Zielordner:", AutoSize = true, Padding = new Padding(0, 6, 6, 0) });
-        folderRow.Controls.Add(_txtOutputFolder);
-        folderRow.Controls.Add(_btnBrowseFolder);
-        top.Controls.Add(folderRow);
-
-        var buttonRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Padding = new Padding(0, 8, 0, 0) };
-        buttonRow.Controls.Add(_btnLoadInvoices);
-        buttonRow.Controls.Add(_btnCheckAndDownload);
-        top.Controls.Add(buttonRow);
-        top.SetColumnSpan(buttonRow, 3);
-
-        var namingRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Padding = new Padding(0) };
-        namingRow.Controls.Add(_fileNaming.Group);
-        namingRow.Controls.Add(_folderNaming.Group);
-
-        var namingPanel = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        namingPanel.Controls.Add(namingRow);
-        namingPanel.Controls.Add(new FlowLayoutPanel { AutoSize = true, WrapContents = false, Padding = new Padding(0, 4, 0, 4), Controls = { _btnSaveNaming } });
-
-        var split = new SplitContainer
-        {
-            Dock = DockStyle.Fill,
-            Orientation = Orientation.Horizontal,
-            SplitterDistance = 380,
-        };
-        split.Panel1.Controls.Add(_grid);
-        split.Panel2.Controls.Add(_log);
-
-        Controls.Add(split);
-        Controls.Add(_progress);
-        Controls.Add(namingPanel);
-        Controls.Add(top);
-
-        SetupGridColumns();
+        btnBrowseFolder.Click += (_, _) => BrowseFolder();
+        btnLoadInvoices.Click += async (_, _) => await LoadInvoicesAsync();
+        btnCheckAndDownload.Click += async (_, _) => await CheckAndDownloadAsync();
     }
 
     private void UpdateFilePreview()
     {
         var invoice = _invoices.Count > 0 ? _invoices[0] : SampleInvoice;
         var example = FileNameBuilder.Build(invoice, SampleAttachment, BuildFileNamingOptions());
-        _fileNaming.Preview.Text = $"Vorschau: {example}";
+        fileNaming.Preview.Text = $"Vorschau: {example}";
     }
 
     private void UpdateFolderPreview()
     {
         var invoice = _invoices.Count > 0 ? _invoices[0] : SampleInvoice;
-        var baseOutput = string.IsNullOrWhiteSpace(_txtOutputFolder.Text) ? "<Zielordner>" : _txtOutputFolder.Text;
+        var baseOutput = string.IsNullOrWhiteSpace(txtOutputFolder.Text) ? "<Zielordner>" : txtOutputFolder.Text;
         var example = FolderNameBuilder.Build(baseOutput, invoice, BuildFolderNamingOptions());
-        _folderNaming.Preview.Text = $"Vorschau: {example}";
+        folderNaming.Preview.Text = $"Vorschau: {example}";
     }
 
     private FileNamingOptions BuildFileNamingOptions() => new()
     {
-        Mode = _fileNaming.IsMode2 ? FileNamingMode.Custom : FileNamingMode.Original,
-        Segments = _fileNaming.BuildSegments(),
-        Separator = _fileNaming.Separator.Text,
-        DateFormat = string.IsNullOrWhiteSpace(_fileNaming.DateFormat.Text) ? "yyyyMMdd" : _fileNaming.DateFormat.Text,
+        Mode = fileNaming.IsMode2 ? FileNamingMode.Custom : FileNamingMode.Original,
+        Segments = fileNaming.BuildSegments(),
+        Separator = fileNaming.Separator.Text,
+        DateFormat = string.IsNullOrWhiteSpace(fileNaming.DateFormat.Text) ? "yyyyMMdd" : fileNaming.DateFormat.Text,
     };
 
     private FolderNamingOptions BuildFolderNamingOptions() => new()
     {
-        Mode = _folderNaming.IsMode2 ? FolderNamingMode.Custom : FolderNamingMode.Flat,
-        Segments = _folderNaming.BuildSegments(),
-        Separator = _folderNaming.Separator.Text,
-        DateFormat = string.IsNullOrWhiteSpace(_folderNaming.DateFormat.Text) ? "yyyyMMdd" : _folderNaming.DateFormat.Text,
+        Mode = folderNaming.IsMode2 ? FolderNamingMode.Custom : FolderNamingMode.Flat,
+        Segments = folderNaming.BuildSegments(),
+        Separator = folderNaming.Separator.Text,
+        DateFormat = string.IsNullOrWhiteSpace(folderNaming.DateFormat.Text) ? "yyyyMMdd" : folderNaming.DateFormat.Text,
     };
 
     private void SaveNamingSettingsToAppSettings()
@@ -248,28 +160,6 @@ public class MainForm : Form
         };
     }
 
-    private static Control WrapLabelAndControl(string label, Control control)
-    {
-        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-        row.Controls.Add(new Label { Text = label, AutoSize = true, Padding = new Padding(0, 6, 6, 0) });
-        row.Controls.Add(control);
-        return row;
-    }
-
-    private void SetupGridColumns()
-    {
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SupplierInvoice", HeaderText = "Rechnungsnummer", DataPropertyName = "SupplierInvoice", Width = 120 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SupplierReference", HeaderText = "Lieferanten-Ref.", DataPropertyName = "SupplierReference", Width = 110 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "PostingDate", HeaderText = "Buchungsdatum", DataPropertyName = "PostingDate", Width = 110 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "AccountingDocumentType", HeaderText = "Typ", DataPropertyName = "AccountingDocumentType", Width = 50 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Supplier", HeaderText = "Lieferant-Nr.", DataPropertyName = "Supplier", Width = 90 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "InvoiceGrossAmount", HeaderText = "Bruttobetrag", DataPropertyName = "InvoiceGrossAmount", Width = 90 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "DocumentCurrency", HeaderText = "Whrg.", DataPropertyName = "DocumentCurrency", Width = 50 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "AttachmentCount", HeaderText = "Anhänge", DataPropertyName = "AttachmentCount", Width = 70 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Status", DataPropertyName = "Status", Width = 220, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-        _grid.DataSource = _invoices;
-    }
-
     private void LoadSettingsFromAppSettings()
     {
         try
@@ -280,17 +170,17 @@ public class MainForm : Form
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var sap = doc.RootElement.GetProperty("Sap");
 
-            _txtHost.Text = sap.GetProperty("Host").GetString() ?? "";
-            _txtUsername.Text = sap.GetProperty("Username").GetString() ?? "";
-            _txtCompanyCode.Text = sap.GetProperty("CompanyCode").GetString() ?? "";
-            _txtFiscalYear.Text = sap.GetProperty("FiscalYear").GetString() ?? "";
-            _txtOutputFolder.Text = sap.GetProperty("OutputFolder").GetString() ?? "";
+            txtHost.Text = sap.GetProperty("Host").GetString() ?? "";
+            txtUsername.Text = sap.GetProperty("Username").GetString() ?? "";
+            txtCompanyCode.Text = sap.GetProperty("CompanyCode").GetString() ?? "";
+            txtFiscalYear.Text = sap.GetProperty("FiscalYear").GetString() ?? "";
+            txtOutputFolder.Text = sap.GetProperty("OutputFolder").GetString() ?? "";
 
-            var fileNaming = FileNamingOptionsReader.Read(doc.RootElement);
-            _fileNaming.Apply(fileNaming.Mode == FileNamingMode.Custom, fileNaming.Segments, fileNaming.Separator, fileNaming.DateFormat);
+            var fileOpts = FileNamingOptionsReader.Read(doc.RootElement);
+            fileNaming.Apply(fileOpts.Mode == FileNamingMode.Custom, fileOpts.Segments, fileOpts.Separator, fileOpts.DateFormat);
 
-            var folderNaming = FolderNamingOptionsReader.Read(doc.RootElement);
-            _folderNaming.Apply(folderNaming.Mode == FolderNamingMode.Custom, folderNaming.Segments, folderNaming.Separator, folderNaming.DateFormat);
+            var folderOpts = FolderNamingOptionsReader.Read(doc.RootElement);
+            folderNaming.Apply(folderOpts.Mode == FolderNamingMode.Custom, folderOpts.Segments, folderOpts.Separator, folderOpts.DateFormat);
         }
         catch (Exception ex)
         {
@@ -300,10 +190,10 @@ public class MainForm : Form
 
     private void BrowseFolder()
     {
-        using var dialog = new FolderBrowserDialog { SelectedPath = _txtOutputFolder.Text };
+        using var dialog = new FolderBrowserDialog { SelectedPath = txtOutputFolder.Text };
         if (dialog.ShowDialog(this) == DialogResult.OK)
         {
-            _txtOutputFolder.Text = dialog.SelectedPath;
+            txtOutputFolder.Text = dialog.SelectedPath;
         }
     }
 
@@ -311,12 +201,12 @@ public class MainForm : Form
     {
         options = new SapApiOptions
         {
-            Host = _txtHost.Text.Trim(),
-            Username = _txtUsername.Text.Trim(),
-            Password = _txtPassword.Text,
-            CompanyCode = _txtCompanyCode.Text.Trim(),
-            FiscalYear = _txtFiscalYear.Text.Trim(),
-            OutputFolder = _txtOutputFolder.Text.Trim(),
+            Host = txtHost.Text.Trim(),
+            Username = txtUsername.Text.Trim(),
+            Password = txtPassword.Text,
+            CompanyCode = txtCompanyCode.Text.Trim(),
+            FiscalYear = txtFiscalYear.Text.Trim(),
+            OutputFolder = txtOutputFolder.Text.Trim(),
         };
 
         if (string.IsNullOrWhiteSpace(options.Host) ||
@@ -348,7 +238,7 @@ public class MainForm : Form
             var result = await service.GetInvoicesAsync(progress);
 
             _invoices = new BindingList<InvoiceDocument>(result);
-            _grid.DataSource = _invoices;
+            grid.DataSource = _invoices;
 
             Log($"Fertig: {result.Count} eindeutige Rechnungen geladen.");
         }
@@ -378,9 +268,9 @@ public class MainForm : Form
         _options.OutputFolder = freshOptions.OutputFolder;
 
         SetBusy(true);
-        _progress.Minimum = 0;
-        _progress.Maximum = _invoices.Count;
-        _progress.Value = 0;
+        progress.Minimum = 0;
+        progress.Maximum = _invoices.Count;
+        progress.Value = 0;
 
         using var client = new SapODataClient(_options);
         var attachmentService = new AttachmentDownloadService(client, _options);
@@ -425,8 +315,8 @@ public class MainForm : Form
                 errors++;
             }
 
-            _grid.InvalidateRow(_invoices.IndexOf(invoice));
-            _progress.Value++;
+            grid.InvalidateRow(_invoices.IndexOf(invoice));
+            progress.Value++;
             Application.DoEvents(); // einfache UI-Aktualisierung fuer dieses Skeleton
         }
 
@@ -441,18 +331,23 @@ public class MainForm : Form
 
     private void SetBusy(bool busy)
     {
-        _btnLoadInvoices.Enabled = !busy;
-        _btnCheckAndDownload.Enabled = !busy;
+        btnLoadInvoices.Enabled = !busy;
+        btnCheckAndDownload.Enabled = !busy;
         Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
     }
 
     private void Log(string message)
     {
-        if (_log.InvokeRequired)
+        if (txtLog.InvokeRequired)
         {
-            _log.Invoke(() => Log(message));
+            txtLog.Invoke(() => Log(message));
             return;
         }
-        _log.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        txtLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+    }
+
+    private void MainForm_Load(object sender, EventArgs e)
+    {
+
     }
 }
