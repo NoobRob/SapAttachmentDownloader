@@ -29,7 +29,8 @@ SapAttachmentDownloader.ConsoleJob/   Für Aufgabenplanung/Dienst: läuft ohne U
 
 1. `SapAttachmentDownloader.WinForms/appsettings.json` anpassen (Host, Benutzer, Buchungskreise, Geschäftsjahr, Zielordner)
 2. Projekt öffnen/starten (`dotnet run --project SapAttachmentDownloader.WinForms`)
-3. Kennwort in der GUI eintragen (wird **nicht** gespeichert)
+3. Kennwort in der GUI eintragen. **"Einstellungen speichern"** sichert Host, Benutzer, Kennwort, Buchungskreise,
+   Geschäftsjahr und Zielordner (neben der .exe, Kennwort **im Klartext** – nur für den Testbetrieb)
 4. **"1) Rechnungen laden"** – zieht und dedupliziert die Belegliste
 5. **"2) Anhänge prüfen & herunterladen"** – prüft pro Beleg, ob ein Anhang existiert, lädt ihn passend zur
    konfigurierten Datei-/Ordnerbenennung herunter (siehe nächster Abschnitt)
@@ -132,7 +133,7 @@ Das `ConsoleJob`-Projekt ist genau dafür vorbereitet:
 
 ## Bekannte Vereinfachungen in diesem Skeleton (bewusst, für einen schnellen Start)
 
-- Kennwort wird in der GUI nicht gegen den Windows Credential Manager abgesichert – für Testbetrieb ok,
+- Die GUI speichert das Kennwort unverschlüsselt in der `appsettings.json` – für Testbetrieb ok,
   für den produktiven Dienst sollte das nachgezogen werden (z. B. `CredentialManagement`-NuGet oder DPAPI).
 - Keine Retry-/Backoff-Logik bei HTTP-Fehlern (z. B. bei kurzzeitigen 503ern des Gateways).
 - `AccountingDocumentType eq 'KA'` ist standardmäßig nicht im Filter – siehe oben.

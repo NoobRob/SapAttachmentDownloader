@@ -127,12 +127,20 @@ public partial class MainForm : Form
             var folderNaming = BuildFolderNamingOptions();
             root["FolderNaming"] = SegmentsToJson(folderNaming.Mode.ToString(), folderNaming.Segments, folderNaming.Separator, folderNaming.DateFormat);
 
-            var companyCodes = CompanyCodeReader.Parse(txtCompanyCodes.Text);
-            if (companyCodes.Count > 0 && root["Sap"] is JsonObject sap)
-            {
-                sap["CompanyCodes"] = new JsonArray(companyCodes.Select(c => (JsonNode?)JsonValue.Create(c)).ToArray());
-                sap.Remove("CompanyCode"); // frueheres Einzelfeld ersetzen
-            }
+            // Vorhandene Sektion weiterverwenden, damit nicht in der GUI gezeigte Werte
+            // (z.B. InvoiceDocumentTypes) erhalten bleiben.
+            if (root["Sap"] is not JsonObject sap)
+                root["Sap"] = sap = new JsonObject();
+
+            sap["Host"] = txtHost.Text.Trim();
+            sap["Username"] = txtUsername.Text.Trim();
+            // Nur fuer den Testbetrieb: Kennwort liegt im Klartext in der appsettings.json.
+            sap["Password"] = txtPassword.Text;
+            sap["CompanyCodes"] = new JsonArray(CompanyCodeReader.Parse(txtCompanyCodes.Text)
+                .Select(c => (JsonNode?)JsonValue.Create(c)).ToArray());
+            sap.Remove("CompanyCode"); // frueheres Einzelfeld ersetzen
+            sap["FiscalYear"] = txtFiscalYear.Text.Trim();
+            sap["OutputFolder"] = txtOutputFolder.Text.Trim();
 
             var tempPath = path + ".tmp";
             File.WriteAllText(tempPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
@@ -179,6 +187,7 @@ public partial class MainForm : Form
 
             txtHost.Text = sap.GetProperty("Host").GetString() ?? "";
             txtUsername.Text = sap.GetProperty("Username").GetString() ?? "";
+            txtPassword.Text = sap.TryGetProperty("Password", out var password) ? password.GetString() ?? "" : "";
             txtCompanyCodes.Text = string.Join(", ", CompanyCodeReader.Read(sap));
             txtFiscalYear.Text = sap.GetProperty("FiscalYear").GetString() ?? "";
             txtOutputFolder.Text = sap.GetProperty("OutputFolder").GetString() ?? "";
