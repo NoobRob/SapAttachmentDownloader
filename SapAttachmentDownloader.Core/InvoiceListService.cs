@@ -26,60 +26,66 @@ public class InvoiceListService
     public async Task<List<InvoiceDocument>> GetInvoicesAsync(
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        var filter = BuildFilter();
+        if (_options.CompanyCodes.Count == 0)
+            throw new InvalidOperationException("Kein Buchungskreis konfiguriert.");
+
         var select = "SupplierInvoice,FiscalYear,CompanyCode,AccountingDocumentType," +
                      "PostingDate,DocumentDate,InvoicingParty,SupplierInvoiceIDByInvcgParty," +
                      "InvoiceGrossAmount,DocumentCurrency";
 
-        var relativePath =
-            $"{ServicePath}/{EntitySet}?$filter={Uri.EscapeDataString(filter)}&$select={select}&$format=json";
-
         var invoices = new List<InvoiceDocument>();
-        string? nextPath = relativePath;
-        var page = 1;
 
-        while (nextPath != null)
+        // Ein Abruf je Buchungskreis: so bleibt die URL auch bei beliebig vielen Buchungskreisen kurz.
+        foreach (var companyCode in _options.CompanyCodes)
         {
-            progress?.Report($"Lade Seite {page}...");
-            var json = await _client.GetJsonAsync(nextPath, ct);
-            using var jsonDoc = JsonDocument.Parse(json);
-            var d = jsonDoc.RootElement.GetProperty("d");
+            var filter = BuildFilter(companyCode);
+            string? nextPath =
+                $"{ServicePath}/{EntitySet}?$filter={Uri.EscapeDataString(filter)}&$select={select}&$format=json";
+            var page = 1;
 
-            foreach (var item in d.GetProperty("results").EnumerateArray())
+            while (nextPath != null)
             {
-                invoices.Add(new InvoiceDocument
-                {
-                    SupplierInvoice = GetString(item, "SupplierInvoice"),
-                    FiscalYear = GetString(item, "FiscalYear"),
-                    CompanyCode = GetString(item, "CompanyCode"),
-                    AccountingDocumentType = GetString(item, "AccountingDocumentType"),
-                    PostingDate = ParseODataDate(GetString(item, "PostingDate")),
-                    DocumentDate = ParseODataDate(GetString(item, "DocumentDate")),
-                    Supplier = GetString(item, "InvoicingParty"),
-                    SupplierReference = GetString(item, "SupplierInvoiceIDByInvcgParty"),
-                    InvoiceGrossAmount = GetDecimal(item, "InvoiceGrossAmount"),
-                    DocumentCurrency = GetString(item, "DocumentCurrency"),
-                });
-            }
+                progress?.Report($"Buchungskreis {companyCode}: lade Seite {page}...");
+                var json = await _client.GetJsonAsync(nextPath, ct);
+                using var jsonDoc = JsonDocument.Parse(json);
+                var d = jsonDoc.RootElement.GetProperty("d");
 
-            // Klassisches OData V2: Paging ueber "__next" im "d"-Objekt.
-            nextPath = d.TryGetProperty("__next", out var nextEl)
-                ? StripHost(nextEl.GetString())
-                : null;
-            page++;
+                foreach (var item in d.GetProperty("results").EnumerateArray())
+                {
+                    invoices.Add(new InvoiceDocument
+                    {
+                        SupplierInvoice = GetString(item, "SupplierInvoice"),
+                        FiscalYear = GetString(item, "FiscalYear"),
+                        CompanyCode = GetString(item, "CompanyCode"),
+                        AccountingDocumentType = GetString(item, "AccountingDocumentType"),
+                        PostingDate = ParseODataDate(GetString(item, "PostingDate")),
+                        DocumentDate = ParseODataDate(GetString(item, "DocumentDate")),
+                        Supplier = GetString(item, "InvoicingParty"),
+                        SupplierReference = GetString(item, "SupplierInvoiceIDByInvcgParty"),
+                        InvoiceGrossAmount = GetDecimal(item, "InvoiceGrossAmount"),
+                        DocumentCurrency = GetString(item, "DocumentCurrency"),
+                    });
+                }
+
+                // Klassisches OData V2: Paging ueber "__next" im "d"-Objekt.
+                nextPath = d.TryGetProperty("__next", out var nextEl)
+                    ? StripHost(nextEl.GetString())
+                    : null;
+                page++;
+            }
         }
 
         progress?.Report($"{invoices.Count} Rechnungen gefunden.");
         return invoices.OrderBy(v => v.PostingDate).ThenBy(v => v.SupplierInvoice).ToList();
     }
 
-    private string BuildFilter()
+    private string BuildFilter(string companyCode)
     {
         var typeFilter = string.Join(" or ",
             _options.InvoiceDocumentTypes.Select(t =>
                 $"AccountingDocumentType eq '{SapODataClient.ODataLiteral(t)}'"));
 
-        return $"CompanyCode eq '{SapODataClient.ODataLiteral(_options.CompanyCode)}' " +
+        return $"CompanyCode eq '{SapODataClient.ODataLiteral(companyCode)}' " +
                $"and FiscalYear eq '{SapODataClient.ODataLiteral(_options.FiscalYear)}' " +
                $"and ({typeFilter})";
     }

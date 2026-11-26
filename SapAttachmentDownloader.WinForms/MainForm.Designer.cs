@@ -24,8 +24,8 @@ namespace SapAttachmentDownloader.WinForms
             txtUsername = new TextBox();
             lblPassword = new Label();
             txtPassword = new TextBox();
-            lblCompanyCode = new Label();
-            txtCompanyCode = new TextBox();
+            lblCompanyCodes = new Label();
+            txtCompanyCodes = new TextBox();
             lblFiscalYear = new Label();
             txtFiscalYear = new TextBox();
             lblOutputFolder = new Label();
@@ -41,6 +41,7 @@ namespace SapAttachmentDownloader.WinForms
             progress = new ProgressBar();
             splitMain = new SplitContainer();
             grid = new DataGridView();
+            colCompanyCode = new DataGridViewTextBoxColumn();
             colSupplierInvoice = new DataGridViewTextBoxColumn();
             colSupplierReference = new DataGridViewTextBoxColumn();
             colPostingDate = new DataGridViewTextBoxColumn();
@@ -69,8 +70,8 @@ namespace SapAttachmentDownloader.WinForms
             grpConnection.Controls.Add(txtUsername);
             grpConnection.Controls.Add(lblPassword);
             grpConnection.Controls.Add(txtPassword);
-            grpConnection.Controls.Add(lblCompanyCode);
-            grpConnection.Controls.Add(txtCompanyCode);
+            grpConnection.Controls.Add(lblCompanyCodes);
+            grpConnection.Controls.Add(txtCompanyCodes);
             grpConnection.Controls.Add(lblFiscalYear);
             grpConnection.Controls.Add(txtFiscalYear);
             grpConnection.Controls.Add(lblOutputFolder);
@@ -141,28 +142,29 @@ namespace SapAttachmentDownloader.WinForms
             txtPassword.TabIndex = 5;
             txtPassword.UseSystemPasswordChar = true;
             // 
-            // lblCompanyCode
+            // lblCompanyCodes
             // 
-            lblCompanyCode.AutoSize = true;
-            lblCompanyCode.Location = new Point(17, 103);
-            lblCompanyCode.Margin = new Padding(4, 0, 4, 0);
-            lblCompanyCode.Name = "lblCompanyCode";
-            lblCompanyCode.Size = new Size(129, 25);
-            lblCompanyCode.TabIndex = 6;
-            lblCompanyCode.Text = "Buchungskreis:";
+            lblCompanyCodes.AutoSize = true;
+            lblCompanyCodes.Location = new Point(17, 103);
+            lblCompanyCodes.Margin = new Padding(4, 0, 4, 0);
+            lblCompanyCodes.Name = "lblCompanyCodes";
+            lblCompanyCodes.Size = new Size(129, 25);
+            lblCompanyCodes.TabIndex = 6;
+            lblCompanyCodes.Text = "Buchungskreise:";
             // 
-            // txtCompanyCode
+            // txtCompanyCodes
             // 
-            txtCompanyCode.Location = new Point(157, 98);
-            txtCompanyCode.Margin = new Padding(4, 5, 4, 5);
-            txtCompanyCode.Name = "txtCompanyCode";
-            txtCompanyCode.Size = new Size(84, 31);
-            txtCompanyCode.TabIndex = 7;
+            txtCompanyCodes.Location = new Point(157, 98);
+            txtCompanyCodes.Margin = new Padding(4, 5, 4, 5);
+            txtCompanyCodes.Name = "txtCompanyCodes";
+            txtCompanyCodes.PlaceholderText = "z. B. 1010, 2000, 3000";
+            txtCompanyCodes.Size = new Size(455, 31);
+            txtCompanyCodes.TabIndex = 7;
             // 
             // lblFiscalYear
             // 
             lblFiscalYear.AutoSize = true;
-            lblFiscalYear.Location = new Point(286, 103);
+            lblFiscalYear.Location = new Point(643, 103);
             lblFiscalYear.Margin = new Padding(4, 0, 4, 0);
             lblFiscalYear.Name = "lblFiscalYear";
             lblFiscalYear.Size = new Size(121, 25);
@@ -171,7 +173,7 @@ namespace SapAttachmentDownloader.WinForms
             // 
             // txtFiscalYear
             // 
-            txtFiscalYear.Location = new Point(421, 98);
+            txtFiscalYear.Location = new Point(780, 98);
             txtFiscalYear.Margin = new Padding(4, 5, 4, 5);
             txtFiscalYear.Name = "txtFiscalYear";
             txtFiscalYear.Size = new Size(84, 31);
@@ -180,7 +182,7 @@ namespace SapAttachmentDownloader.WinForms
             // lblOutputFolder
             // 
             lblOutputFolder.AutoSize = true;
-            lblOutputFolder.Location = new Point(550, 103);
+            lblOutputFolder.Location = new Point(890, 103);
             lblOutputFolder.Margin = new Padding(4, 0, 4, 0);
             lblOutputFolder.Name = "lblOutputFolder";
             lblOutputFolder.Size = new Size(96, 25);
@@ -189,10 +191,10 @@ namespace SapAttachmentDownloader.WinForms
             // 
             // txtOutputFolder
             // 
-            txtOutputFolder.Location = new Point(657, 98);
+            txtOutputFolder.Location = new Point(997, 98);
             txtOutputFolder.Margin = new Padding(4, 5, 4, 5);
             txtOutputFolder.Name = "txtOutputFolder";
-            txtOutputFolder.Size = new Size(641, 31);
+            txtOutputFolder.Size = new Size(301, 31);
             txtOutputFolder.TabIndex = 11;
             // 
             // btnBrowseFolder
@@ -308,7 +310,7 @@ namespace SapAttachmentDownloader.WinForms
             grid.AllowUserToAddRows = false;
             grid.AllowUserToDeleteRows = false;
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            grid.Columns.AddRange(new DataGridViewColumn[] { colSupplierInvoice, colSupplierReference, colPostingDate, colAccountingDocumentType, colSupplier, colInvoiceGrossAmount, colDocumentCurrency, colAttachmentCount, colStatus });
+            grid.Columns.AddRange(new DataGridViewColumn[] { colCompanyCode, colSupplierInvoice, colSupplierReference, colPostingDate, colAccountingDocumentType, colSupplier, colInvoiceGrossAmount, colDocumentCurrency, colAttachmentCount, colStatus });
             grid.Dock = DockStyle.Fill;
             grid.Location = new Point(0, 0);
             grid.Margin = new Padding(4, 5, 4, 5);
@@ -318,7 +320,16 @@ namespace SapAttachmentDownloader.WinForms
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.Size = new Size(1732, 268);
             grid.TabIndex = 0;
-            // 
+            //
+            // colCompanyCode
+            //
+            colCompanyCode.DataPropertyName = "CompanyCode";
+            colCompanyCode.HeaderText = "BuKr.";
+            colCompanyCode.MinimumWidth = 8;
+            colCompanyCode.Name = "colCompanyCode";
+            colCompanyCode.ReadOnly = true;
+            colCompanyCode.Width = 75;
+            //
             // colSupplierInvoice
             // 
             colSupplierInvoice.DataPropertyName = "SupplierInvoice";
@@ -450,8 +461,8 @@ namespace SapAttachmentDownloader.WinForms
         private System.Windows.Forms.TextBox txtUsername;
         private System.Windows.Forms.Label lblPassword;
         private System.Windows.Forms.TextBox txtPassword;
-        private System.Windows.Forms.Label lblCompanyCode;
-        private System.Windows.Forms.TextBox txtCompanyCode;
+        private System.Windows.Forms.Label lblCompanyCodes;
+        private System.Windows.Forms.TextBox txtCompanyCodes;
         private System.Windows.Forms.Label lblFiscalYear;
         private System.Windows.Forms.TextBox txtFiscalYear;
         private System.Windows.Forms.Label lblOutputFolder;
@@ -467,6 +478,7 @@ namespace SapAttachmentDownloader.WinForms
         private System.Windows.Forms.ProgressBar progress;
         private System.Windows.Forms.SplitContainer splitMain;
         private System.Windows.Forms.DataGridView grid;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colCompanyCode;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSupplierInvoice;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSupplierReference;
         private System.Windows.Forms.DataGridViewTextBoxColumn colPostingDate;

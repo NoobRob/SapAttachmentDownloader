@@ -93,7 +93,7 @@ static SapApiOptions LoadOptions(string path)
     {
         Host = sap.GetProperty("Host").GetString() ?? "",
         Username = sap.GetProperty("Username").GetString() ?? "",
-        CompanyCode = sap.GetProperty("CompanyCode").GetString() ?? "",
+        CompanyCodes = CompanyCodeReader.Read(sap),
         FiscalYear = sap.GetProperty("FiscalYear").GetString() ?? "",
         BusinessObjectTypeName = sap.GetProperty("BusinessObjectTypeName").GetString() ?? "BKPF",
         InvoiceDocumentTypes = sap.GetProperty("InvoiceDocumentTypes")
