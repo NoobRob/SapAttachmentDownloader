@@ -34,10 +34,10 @@ namespace SapAttachmentDownloader.WinForms
             pnlActions = new Panel();
             btnLoadInvoices = new Button();
             btnCheckAndDownload = new Button();
+            btnSaveNaming = new Button();
             pnlNaming = new Panel();
             fileNaming = new NamingComposer();
             folderNaming = new NamingComposer();
-            btnSaveNaming = new Button();
             progress = new ProgressBar();
             splitMain = new SplitContainer();
             grid = new DataGridView();
@@ -148,7 +148,7 @@ namespace SapAttachmentDownloader.WinForms
             lblCompanyCodes.Location = new Point(17, 103);
             lblCompanyCodes.Margin = new Padding(4, 0, 4, 0);
             lblCompanyCodes.Name = "lblCompanyCodes";
-            lblCompanyCodes.Size = new Size(129, 25);
+            lblCompanyCodes.Size = new Size(138, 25);
             lblCompanyCodes.TabIndex = 6;
             lblCompanyCodes.Text = "Buchungskreise:";
             // 
@@ -239,6 +239,17 @@ namespace SapAttachmentDownloader.WinForms
             btnCheckAndDownload.Text = "2) Anhänge prüfen && herunterladen";
             btnCheckAndDownload.UseVisualStyleBackColor = true;
             // 
+            // btnSaveNaming
+            // 
+            btnSaveNaming.Location = new Point(1462, 19);
+            btnSaveNaming.Margin = new Padding(4, 5, 4, 5);
+            btnSaveNaming.Name = "btnSaveNaming";
+            btnSaveNaming.Size = new Size(257, 47);
+            btnSaveNaming.TabIndex = 2;
+            btnSaveNaming.Text = "Einstellungen speichern";
+            btnSaveNaming.UseVisualStyleBackColor = true;
+            btnSaveNaming.Click += btnSaveNaming_Click;
+            // 
             // pnlNaming
             // 
             pnlNaming.Controls.Add(fileNaming);
@@ -265,16 +276,6 @@ namespace SapAttachmentDownloader.WinForms
             folderNaming.Name = "folderNaming";
             folderNaming.Size = new Size(843, 603);
             folderNaming.TabIndex = 1;
-            // 
-            // btnSaveNaming
-            // 
-            btnSaveNaming.Location = new Point(1462, 19);
-            btnSaveNaming.Margin = new Padding(4, 5, 4, 5);
-            btnSaveNaming.Name = "btnSaveNaming";
-            btnSaveNaming.Size = new Size(257, 47);
-            btnSaveNaming.TabIndex = 2;
-            btnSaveNaming.Text = "Einstellungen speichern";
-            btnSaveNaming.UseVisualStyleBackColor = true;
             // 
             // progress
             // 
@@ -320,16 +321,16 @@ namespace SapAttachmentDownloader.WinForms
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.Size = new Size(1732, 268);
             grid.TabIndex = 0;
-            //
+            // 
             // colCompanyCode
-            //
+            // 
             colCompanyCode.DataPropertyName = "CompanyCode";
             colCompanyCode.HeaderText = "BuKr.";
             colCompanyCode.MinimumWidth = 8;
             colCompanyCode.Name = "colCompanyCode";
             colCompanyCode.ReadOnly = true;
             colCompanyCode.Width = 75;
-            //
+            // 
             // colSupplierInvoice
             // 
             colSupplierInvoice.DataPropertyName = "SupplierInvoice";
