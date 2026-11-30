@@ -67,7 +67,7 @@ public partial class MainForm : Form
         fileNaming.Changed += UpdateFilePreview;
         folderNaming.Changed += UpdateFolderPreview;
         txtOutputFolder.TextChanged += (_, _) => UpdateFolderPreview();
-        btnSaveNaming.Click += (_, _) => SaveNamingSettingsToAppSettings();
+        btnSaveNaming.Click += (_, _) => SaveSettingsToAppSettings();
 
         // Nicht im Designer setzbar (wird dort beim Speichern entfernt).
         grid.AutoGenerateColumns = false;
@@ -112,7 +112,7 @@ public partial class MainForm : Form
         DateFormat = string.IsNullOrWhiteSpace(folderNaming.DateFormat.Text) ? "yyyyMMdd" : folderNaming.DateFormat.Text,
     };
 
-    private void SaveNamingSettingsToAppSettings()
+    private void SaveSettingsToAppSettings()
     {
         try
         {
@@ -126,6 +126,21 @@ public partial class MainForm : Form
 
             var folderNaming = BuildFolderNamingOptions();
             root["FolderNaming"] = SegmentsToJson(folderNaming.Mode.ToString(), folderNaming.Segments, folderNaming.Separator, folderNaming.DateFormat);
+
+            // Vorhandene Sektion weiterverwenden, damit nicht in der GUI gezeigte Werte
+            // (z.B. InvoiceDocumentTypes) erhalten bleiben.
+            if (root["Sap"] is not JsonObject sap)
+                root["Sap"] = sap = new JsonObject();
+
+            sap["Host"] = txtHost.Text.Trim();
+            sap["Username"] = txtUsername.Text.Trim();
+            // Nur fuer den Testbetrieb: Kennwort liegt im Klartext in der appsettings.json.
+            sap["Password"] = txtPassword.Text;
+            sap["CompanyCodes"] = new JsonArray(CompanyCodeReader.Parse(txtCompanyCodes.Text)
+                .Select(c => (JsonNode?)JsonValue.Create(c)).ToArray());
+            sap.Remove("CompanyCode"); // frueheres Einzelfeld ersetzen
+            sap["FiscalYear"] = txtFiscalYear.Text.Trim();
+            sap["OutputFolder"] = txtOutputFolder.Text.Trim();
 
             var tempPath = path + ".tmp";
             File.WriteAllText(tempPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
@@ -172,7 +187,8 @@ public partial class MainForm : Form
 
             txtHost.Text = sap.GetProperty("Host").GetString() ?? "";
             txtUsername.Text = sap.GetProperty("Username").GetString() ?? "";
-            txtCompanyCode.Text = sap.GetProperty("CompanyCode").GetString() ?? "";
+            txtPassword.Text = sap.TryGetProperty("Password", out var password) ? password.GetString() ?? "" : "";
+            txtCompanyCodes.Text = string.Join(", ", CompanyCodeReader.Read(sap));
             txtFiscalYear.Text = sap.GetProperty("FiscalYear").GetString() ?? "";
             txtOutputFolder.Text = sap.GetProperty("OutputFolder").GetString() ?? "";
 
@@ -204,7 +220,7 @@ public partial class MainForm : Form
             Host = txtHost.Text.Trim(),
             Username = txtUsername.Text.Trim(),
             Password = txtPassword.Text,
-            CompanyCode = txtCompanyCode.Text.Trim(),
+            CompanyCodes = CompanyCodeReader.Parse(txtCompanyCodes.Text),
             FiscalYear = txtFiscalYear.Text.Trim(),
             OutputFolder = txtOutputFolder.Text.Trim(),
         };
@@ -212,10 +228,10 @@ public partial class MainForm : Form
         if (string.IsNullOrWhiteSpace(options.Host) ||
             string.IsNullOrWhiteSpace(options.Username) ||
             string.IsNullOrWhiteSpace(options.Password) ||
-            string.IsNullOrWhiteSpace(options.CompanyCode) ||
+            options.CompanyCodes.Count == 0 ||
             string.IsNullOrWhiteSpace(options.FiscalYear))
         {
-            MessageBox.Show(this, "Bitte Host, Benutzer, Kennwort, Buchungskreis und Geschäftsjahr ausfüllen.",
+            MessageBox.Show(this, "Bitte Host, Benutzer, Kennwort, mindestens einen Buchungskreis und Geschäftsjahr ausfüllen.",
                 "Angaben unvollständig", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
@@ -347,6 +363,11 @@ public partial class MainForm : Form
     }
 
     private void MainForm_Load(object sender, EventArgs e)
+    {
+
+    }
+
+    private void btnSaveNaming_Click(object sender, EventArgs e)
     {
 
     }

@@ -12,8 +12,8 @@ public class SapApiOptions
 
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>Buchungskreis, z.B. "1010"</summary>
-    public string CompanyCode { get; set; } = string.Empty;
+    /// <summary>Buchungskreise, z.B. "1010", "2000" - beliebig viele.</summary>
+    public List<string> CompanyCodes { get; set; } = new();
 
     /// <summary>Geschaeftsjahr, z.B. "2026"</summary>
     public string FiscalYear { get; set; } = string.Empty;
