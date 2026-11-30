@@ -35,6 +35,11 @@ public partial class MainForm : Form
     private BindingList<InvoiceDocument> _invoices = new();
     private SapApiOptions? _options;
 
+    // Nicht in der GUI editierbar, nur aus der appsettings.json; fehlen sie dort, gelten
+    // die Standardwerte aus SapApiOptions.
+    private List<string> _invoiceDocumentTypes = new SapApiOptions().InvoiceDocumentTypes;
+    private string _businessObjectTypeName = new SapApiOptions().BusinessObjectTypeName;
+
     public MainForm()
     {
         InitializeComponent();
@@ -192,6 +197,21 @@ public partial class MainForm : Form
             txtFiscalYear.Text = sap.GetProperty("FiscalYear").GetString() ?? "";
             txtOutputFolder.Text = sap.GetProperty("OutputFolder").GetString() ?? "";
 
+            if (sap.TryGetProperty("InvoiceDocumentTypes", out var types) && types.ValueKind == JsonValueKind.Array)
+            {
+                var list = types.EnumerateArray()
+                    .Select(e => e.GetString()?.Trim() ?? "")
+                    .Where(t => t.Length > 0)
+                    .ToList();
+                if (list.Count > 0) _invoiceDocumentTypes = list;
+            }
+
+            if (sap.TryGetProperty("BusinessObjectTypeName", out var objectType) &&
+                !string.IsNullOrWhiteSpace(objectType.GetString()))
+            {
+                _businessObjectTypeName = objectType.GetString()!.Trim();
+            }
+
             var fileOpts = FileNamingOptionsReader.Read(doc.RootElement);
             fileNaming.Apply(fileOpts.Mode == FileNamingMode.Custom, fileOpts.Segments, fileOpts.Separator, fileOpts.DateFormat);
 
@@ -223,6 +243,8 @@ public partial class MainForm : Form
             CompanyCodes = CompanyCodeReader.Parse(txtCompanyCodes.Text),
             FiscalYear = txtFiscalYear.Text.Trim(),
             OutputFolder = txtOutputFolder.Text.Trim(),
+            InvoiceDocumentTypes = _invoiceDocumentTypes,
+            BusinessObjectTypeName = _businessObjectTypeName,
         };
 
         if (string.IsNullOrWhiteSpace(options.Host) ||

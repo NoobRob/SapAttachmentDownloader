@@ -103,6 +103,7 @@ Beide Einstellungen liegen als eigene Abschnitte in der `appsettings.json`:
 
 ## Belegarten-Filter
 
+GUI und ConsoleJob lesen die Belegarten aus ihrer jeweiligen `appsettings.json` (die GUI beim Programmstart).
 Aktuell konfiguriert auf `RE`, `KR`, `KN` (siehe gemeinsame Analyse: das sind die tatsächlichen Rechnungsbuchungen;
 `WE`/`WL` sind Warenbewegungen, `ZP`/`KZ` sind Zahlungen, `KA` ist uneindeutig und wird bewusst nicht automatisch mitgenommen –
 bei Bedarf in `appsettings.json` → `InvoiceDocumentTypes` ergänzen, nachdem ihr stichprobenartig geprüft habt, ob dort echte Rechnungen dranhängen).
